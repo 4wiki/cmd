@@ -1,3 +1,3 @@
-# TACP 035bb76 for jsDelivr
+# TACP a030c47 for jsDelivr
 
-Built files only: see https://github.com/whostacking/keystroke/blob/main/docs/deploy.md
+Built files only: see https://github.com/4wiki/cmd/blob/main/docs/deploy.md
