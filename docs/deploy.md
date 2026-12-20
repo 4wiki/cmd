@@ -81,7 +81,7 @@ commit to paste:
 ```js
 // MediaWiki:Common.js (whole wiki), or Special:MyPage/common.js (yourself)
 window.tacpConfig = {}; // optional settings, same keys as Gadget-TACP-config.json
-mw.loader.load( 'https://cdn.jsdelivr.net/gh/whostacking/keystroke@<commit>/TACP-cdn.js' );
+mw.loader.load( 'https://cdn.jsdelivr.net/gh/4wiki/cmd@<commit>/TACP-cdn.js' );
 ```
 
 Or as a gadget of one line: put the `mw.loader.load` line in

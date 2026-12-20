@@ -2,7 +2,7 @@
 import icons from '../icons.js';
 import { msg, matches } from '../text.js';
 
-const REPO = 'https://github.com/whostacking/palette';
+const REPO = 'https://github.com/4wiki/cmd';
 
 export default {
 	id: 'tacp-about',
