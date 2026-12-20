@@ -1,4 +1,4 @@
-import { apiGet, isAbort } from './api.js';
+import { apiGet, isAbort, CACHE_SEARCH } from './api.js';
 
 // Typed title (lower case) → { from, to, fragment } or null, for the session
 const cache = new Map();
@@ -43,15 +43,17 @@ export function redirectFor( text, signal ) {
 		apprefix: word.toLowerCase(),
 		apnamespace: t.getNamespaceId(),
 		apfilterredir: 'redirects',
-		aplimit: 500
-	}, signal ).then( ( data ) => {
+		// Only the first word narrows the prefix, so a common word can match
+		// many redirects; 50 keeps the response small on every keystroke.
+		aplimit: 50
+	}, signal, CACHE_SEARCH ).then( ( data ) => {
 		const titles = ( ( data.query || {} ).allpages || [] ).map( ( p ) => p.title );
 		const from = titles.filter( ( title ) => same( title, q ) )[ 0 ];
 		if ( !from ) {
 			cache.set( key, null );
 			return null;
 		}
-		return apiGet( { action: 'query', titles: from, redirects: 1 }, signal ).then( ( data2 ) => {
+		return apiGet( { action: 'query', titles: from, redirects: 1 }, signal, CACHE_SEARCH ).then( ( data2 ) => {
 			const redirects = ( data2.query || {} ).redirects || [];
 			const target = redirects[ 0 ];
 			// A redirect to a section ([[Page#Section]]) reports the section in

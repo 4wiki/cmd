@@ -8,12 +8,25 @@ Removed, Fixed. Every pull request that changes `src/` adds a line here.
 ### Changed
 - The "Commands" group is no longer shown on an empty input; commands still appear while typing and under `/`.
 - Result items hide their secondary actions on narrow screens.
+- The redirect-title lookup asks `allpages` for 50 titles instead of 500, and its requests are edge-cached for 2 minutes.
 - "In page text" descriptions filter against the whole-page TextExtracts plain text, where `$wgExtractsRemoveClasses` removes stub notices and other boilerplate on the server, and show a short excerpt centred on the matched word. Elements from those classes are also stripped from any snippet markup. Wikis that customise the setting must also expose it with `mw.config.set( 'wgExtractsRemoveClasses', … )`, since TextExtracts does not send it to JavaScript.
 
 ### Fixed
+- Logged-out users no longer trigger a user-rights API call: anonymous rights come from `wgIsProbablyEditable`, which MediaWiki already computed for the page.
 - File results now show the file's own image as a standard `cdx-thumbnail`, whatever search provider found them. Audio files use the volume icon instead.
 - Searching a redirect in a different capitalisation (e.g. "passive block" for "Passive Block") now finds it, even when the search API returns no results for that casing.
 - Search results for redirects to a section (e.g. "Companion Hats" → `Companions#Companion Hats`) now open that section and show `↳ Section name` under the target page.
+
+## 0.1.0-rc.14 — 2026-12-20
+
+### Added
+- With `searchTakeover` enabled, hovering over the skin's search box or search button prefetches `TACP-core` once so opening the palette feels instant.
+- Russian translation (by daisy40) and localisation updates from translatewiki.net.
+
+### Changed
+- Read-only `api.php` requests now pass `maxage` and `smaxage` so edge caches (CDN/Varnish) can serve anonymous traffic (`meta=siteinfo` 6h; related pages, thumbnails and `/lang` 15m; search, `/ns` and `/category` 2m; `/history` and `/user` stay uncached).
+- `userCanEdit()` fast-paths when `wgIsProbablyEditable` is `true` and caches resolved rights per wiki and user in `sessionStorage` to avoid redundant `mw.user.getRights()` requests.
+- CI and test matrix updated to MediaWiki `1.43.14`, `1.46.5`, and `1.47.1` LTS.
 
 ## 0.1.0-rc.13 — 2026-11-25
 

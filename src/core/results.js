@@ -13,14 +13,51 @@ const RECENT_SHOWN = 5;
 // Full-text search is heavier than title search; skip it for very short input
 const FULLTEXT_MIN = 3;
 let rightsPromise = null;
+let rightsKey = null;
 
 export function userCanEdit() {
-	if ( !rightsPromise ) {
-		rightsPromise = Promise.resolve( mw.user.getRights() ).then(
-			( rights ) => rights.includes( 'edit' ),
-			() => false
-		);
+	const probablyEditable = mw.config.get( 'wgIsProbablyEditable' );
+	if ( probablyEditable === true ) {
+		return Promise.resolve( true );
 	}
+	const user = mw.config.get( 'wgUserName' );
+	// Anonymous users share the wiki's default rights, and MediaWiki already
+	// worked out whether they can edit this page. Asking meta=userinfo for
+	// rights costs an API call per visitor and cannot change that answer.
+	if ( ( user === null || user === undefined ) && typeof probablyEditable === 'boolean' ) {
+		return Promise.resolve( probablyEditable );
+	}
+	const key = 'tacp-can-edit-v1-' + mw.config.get( 'wgWikiID' ) + '-' +
+		( user === null || user === undefined ? 'anon' : 'u:' + user );
+	if ( rightsKey === key && rightsPromise ) {
+		return rightsPromise;
+	}
+	let cached = null;
+	try {
+		cached = mw.storage.session.get( key );
+	} catch ( e ) {}
+	if ( cached === '1' || cached === '0' ) {
+		rightsKey = key;
+		rightsPromise = Promise.resolve( cached === '1' );
+		return rightsPromise;
+	}
+	rightsKey = key;
+	rightsPromise = Promise.resolve( mw.user.getRights() ).then(
+		( rights ) => {
+			const canEdit = rights.includes( 'edit' );
+			try {
+				mw.storage.session.set( key, canEdit ? '1' : '0' );
+			} catch ( e ) {}
+			return canEdit;
+		},
+		() => {
+			if ( rightsKey === key ) {
+				rightsKey = null;
+				rightsPromise = null;
+			}
+			return false;
+		}
+	);
 	return rightsPromise;
 }
 

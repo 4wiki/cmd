@@ -1,4 +1,4 @@
-import { apiGet, restGet, isAbort } from '../services/api.js';
+import { apiGet, restGet, isAbort, CACHE_SEARCH } from '../services/api.js';
 import { pageItem } from '../items.js';
 import { descriptionMatches, excerptAround } from '../text.js';
 
@@ -42,7 +42,7 @@ function viaRest( query, signal ) {
 }
 
 function viaOpensearch( query, signal ) {
-	return apiGet( { action: 'opensearch', search: query, limit: LIMIT }, signal )
+	return apiGet( { action: 'opensearch', search: query, limit: LIMIT }, signal, CACHE_SEARCH )
 		.then( ( data ) => data[ 1 ].map( ( title, i ) => pageItem( title, {
 			description: data[ 2 ][ i ] || ''
 		} ) ) );
@@ -138,7 +138,7 @@ export function searchText( query, signal ) {
 		srlimit: 5,
 		srprop: 'snippet',
 		srinfo: 'suggestion'
-	}, signal ).then( ( data ) => {
+	}, signal, CACHE_SEARCH ).then( ( data ) => {
 		const hits = ( data.query && data.query.search ) || [];
 		return extractsFor( hits, signal ).then( ( extracts ) => ( {
 			items: hits
