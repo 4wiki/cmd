@@ -53,18 +53,18 @@ namespace, like `/ns`; `{{` does the same for templates. The `#` shortcut enters
 ## Trying it without installing
 
 Open any wiki page (MediaWiki 1.43 or later, not Citizen), paste the
-`mw.loader.load( … )` line from a release's notes into the browser console and
-press Enter: Keystroke loads from jsDelivr and runs until the page is reloaded.
-It does not start where the gadget is already on, nor on wikis whose Content
+`mw.loader.load( … )` line for the `cdn` branch from
+[docs/deploy.md](docs/deploy.md#loading-from-jsdelivr) into the browser console
+and press Enter: Keystroke loads from jsDelivr until the page is reloaded. It
+does not start where the gadget is already on, nor on wikis whose Content
 Security Policy blocks `cdn.jsdelivr.net`.
 
 ## Installing on a wiki
 
 See [docs/deploy.md](docs/deploy.md). A wiki can also load Keystroke from jsDelivr
-with one line instead of installing the gadget: use the `dist` branch for stable
-releases, `dist-rc` for pre-releases, or a pinned commit SHA (see
-[Loading from jsDelivr](docs/deploy.md#loading-from-jsdelivr)). More information
-is available on the
+with one line instead of installing the gadget, using the rolling `cdn` branch
+or a pinned commit SHA (see [Loading from jsDelivr](docs/deploy.md#loading-from-jsdelivr)).
+More information is available on the
 [Miraheze Developers Wiki](https://dev.miraheze.org/wiki/The_Amazing_Command_Palette)
 and [Vietnamese Wikipedia](https://vi.wikipedia.org/wiki/Th%C3%A0nh_vi%C3%AAn:Song_Ng%C6%B0/TACP).
 Site settings live in `MediaWiki:Gadget-TACP-config.json`:

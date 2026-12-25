@@ -1,9 +1,7 @@
 # Deploying Keystroke
 
-A release is made by pushing a tag `vX.Y.Z` (or `vX.Y.Z-rc.N`), or by running
-the Release workflow by hand with that tag (it then creates the tag on the chosen
-branch). The workflow builds, creates the GitHub release
-(pre-release for `-rc`) and attaches these files:
+Build the gadget locally with `npm ci` and `npm run build`. The generated files
+are in `dist/`:
 
 | File | Wiki page |
 |---|---|
@@ -15,9 +13,8 @@ branch). The workflow builds, creates the GitHub release
 | `Gadgets-definition.txt` | Lines to add to `MediaWiki:Gadgets-definition` |
 | `Gadgets-TACP.json`, `Gadgets-TACP-core.json` | `MediaWiki:Gadgets/TACP.json`, `MediaWiki:Gadgets/TACP-core.json`, for wikis using JSON definitions instead |
 | `Gadget-TACP.wiki`, `Gadget-TACP.<lang>.wiki` | Preferences description, **only if missing** (see below) |
-| `deploy.json` | Manifest for Litmus `gadget-deploy`: file to page, `createOnly` for the config and descriptions |
+| `deploy.json` | Manifest for automated wiki deploy tooling |
 | `TACP-cdn.js`, `TACP-cdn-core.js`, `TACP-cdn-core.css`, `TACP-cdn-core.rtl.css` | None: served from jsDelivr (see [Loading from jsDelivr](#loading-from-jsdelivr)) |
-| `SHA256SUMS` | Checksums of all of the above |
 
 Each built file starts with a line naming the version and commit, so a wiki's
 running version can be read from the page itself.
@@ -25,19 +22,16 @@ running version can be read from the page itself.
 ## Rules
 
 - **Never overwrite `MediaWiki:Gadget-TACP-config.json`.** It belongs to the wiki.
-  Create it from the release's defaults only when it is missing.
-- Verify `SHA256SUMS` before writing any page: `sha256sum -c SHA256SUMS`.
+  Create it from `dist/TACP-config.json` only when it is missing.
 - Edit summaries include the version and commit, e.g.
   `Keystroke v0.1.0 (abc1234)`.
 
 ## Description in preferences
 
 Gadgets shows the message `MediaWiki:Gadget-TACP` as Keystroke's line in
-*Special:Preferences → Gadgets*. The release ships it as these pages, `createOnly`
-(a wiki's own edits are never overwritten). Litmus takes at most 8 files per
-release, so `deploy.json` lists only the base page and `/vi`; create `/en` (or
-another language) by hand from the release asset. The build fails if the
-manifest grows past 8 files.
+*Special:Preferences → Gadgets*. The build generates these description pages;
+they should be created only when missing so a wiki's own edits are never
+overwritten.
 
 | File | Wiki page |
 |---|---|
@@ -59,8 +53,8 @@ wiki. Each wiki deploys with its own bot:
 2. A BotPassword limited to the grants needed to edit sitewide CSS/JS
    ("Edit sitewide and user CSS/JS" plus "Edit existing pages" and "Create pages").
 3. Interface-admin rights granted to that bot only.
-4. The bot downloads the release assets, verifies `SHA256SUMS`, then writes the
-   four built files (and the config page only if missing).
+4. The bot uses the generated files in `dist/` to write the four built files
+   (and the config page only if missing).
 
 ## Manual deployment
 
@@ -72,39 +66,29 @@ MediaWiki namespace).
 
 ## Loading from jsDelivr
 
-A wiki can load Keystroke from jsDelivr instead of installing the gadget, as scripts
-on the Miraheze Developers Wiki are loaded. Each release commits its CDN files
-to a channel branch — `dist` for stable releases (`vX.Y.Z`) and `dist-rc` for
-pre-releases (`vX.Y.Z-rc.N`) — and adds both the rolling branch line and the
-pinned commit line to the release notes:
+A wiki can load Keystroke from jsDelivr instead of installing the gadget. The
+`CDN` workflow publishes the built files to the `cdn` branch whenever `main`
+changes and can also be run manually from GitHub Actions:
 
 ```js
 // MediaWiki:Common.js (whole wiki), or Special:MyPage/common.js (yourself)
 window.tacpConfig = {}; // optional settings, same keys as Gadget-TACP-config.json
-mw.loader.load( 'https://cdn.jsdelivr.net/gh/4wiki/cmd@<commit>/TACP-cdn.js' );
+mw.loader.load( 'https://cdn.jsdelivr.net/gh/4wiki/cmd@cdn/TACP-cdn.js' );
 ```
 
 Or as a gadget of one line: put the `mw.loader.load` line in
 `MediaWiki:Gadget-TACP.js` and define it without dependencies, e.g.
 `* Keystroke[ResourceLoader|default]|TACP.js`.
 
-- **Pinned commit (`@<commit>`)**: Pin the commit SHA from the release notes. A
+- **Pinned commit (`@<commit>`)**: Pin the commit SHA printed in the CDN workflow
+  run. A
   commit's files never change, so nothing reaches the wiki until someone edits
   that line. To update, replace the commit.
-- **Stable channel (`@dist`)**: Load `@dist` to always get the latest stable
-  release without release candidates. Each stable release purges jsDelivr's
-  cache of `dist` (core files first).
-- **Pre-release channel (`@dist-rc`)**: Load `@dist-rc` to follow release
-  candidates (`vX.Y.Z-rc.N`). Each pre-release purges jsDelivr's cache of
-  `dist-rc` (core files first). When the first stable release runs and
-  `dist-rc` does not exist yet, it is seeded at that same commit.
-- If a jsDelivr purge fails, a release can take up to 12 hours to arrive, and in
-  the meantime the loader and the core may come from different releases. Never
-  use a tag or `@latest`: tags are not on the `dist` or `dist-rc` branches.
-- **Migration from the legacy `cdn` branch**: The old `cdn` branch is frozen and
-  no longer receives new releases. It has **not** been deleted, so existing
-  pinned `@<sha>` links continue to work. Wikis tracking `@cdn` should switch
-  to `@dist` (stable) or `@dist-rc` (pre-release).
+- **Latest build (`@cdn`)**: Loads the most recently published build from `main`.
+  The workflow purges jsDelivr's cache after updating the branch.
+- If a jsDelivr purge fails, a new build can take up to 12 hours to arrive, and in
+  the meantime the loader and core may come from different builds. Pinned
+  commit URLs are immutable and can be used when a wiki needs a fixed version.
 - `TACP-cdn.js` (about 3 KB gzipped) loads on every page. The core and its
   styles load from the same commit the first time the palette opens; the
   right-to-left stylesheet is chosen from the page's direction, since
@@ -135,29 +119,5 @@ Official documentation pages:
 | Modes and commands | `MediaWiki:Common.js` or your own gadget, through the `tacp.register` hook ([api.md](api.md)) |
 
 Do not edit `MediaWiki:Gadget-TACP.js`, `Gadget-TACP.css`, `Gadget-TACP-core.js`
-or `Gadget-TACP-core.css`: each release overwrites them. A wiki that loads Keystroke
+or `Gadget-TACP-core.css`: each build overwrites them. A wiki that loads Keystroke
 from jsDelivr through its own gadget owns that gadget's pages, whatever its name.
-
-## SongNgư.xyz wikis (Litmus)
-
-- The `litmus` job in `.github/workflows/release.yml` runs after the release is
-  created and asks Litmus (`POST /c2c/api/gadget-releases`) for a dry-run
-  `gadget-deploy` job on every wiki that accepts this repo. A person approves the
-  real write on the Litmus dashboard. It needs a Cloudflare Access service token:
-  the repository variable (or secret) `LITMUS_CLIENT_ID` and the secret
-  `LITMUS_CLIENT_SECRET`.
-- Releases tagged `vX.Y.Z-rc.N` trigger dry-run jobs only for `hsckwiki` and
-  `crwvi`. Non-`-rc` releases (such as `v1.0.0`) trigger Litmus dry-run jobs on
-  **all** SongNgư.xyz wikis, not just `hsckwiki` and `crwvi`.
-
-## Rollback
-
-Redeploy the previous release's files from GitHub Releases through the same
-path, after verifying its `SHA256SUMS`. Rollback never touches the config page.
-Mark the broken release as such in `CHANGELOG.md`; do not delete it.
-
-On the SongNgư.xyz wikis, the Litmus page of the broken release's
-`gadget-deploy` job has a "Triển khai lại bản trước" button. It finds the last
-release that deployed cleanly to that wiki and starts a dry run of it that leaves
-`createOnly` pages (the config and the descriptions) alone; a person approves the
-diff as for any release. The older release must still be on GitHub.
