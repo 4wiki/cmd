@@ -15,7 +15,7 @@ namespaces, users, categories and page history. It is a fork of
   the browser baseline (build target, CSS) moves up to what that LTS runs
   JavaScript on.
 - Built from Codex, so it looks native to the skin, night mode included.
-- On by default for everyone from 1.0; users can turn it off in
+- On by default for everyone from 1.0.0; users can turn it off in
   *Special:Preferences → Gadgets*. Release candidates are opt-in.
 - The palette loads only when opened; the always-loaded part is about 3 KB gzipped.
 
@@ -38,30 +38,36 @@ namespaces, users, categories and page history. It is a fork of
 | `/ns` | `Namespace:`, `{{` | Pages in one namespace |
 | `/action` | `>` | Page actions and Special pages |
 | `/section` | — | Headings on this page |
+| `/lang` | — | Pages in other languages |
 | `/user` | `@` | Users and their contributions |
-| `/category` | `#` | Categories and their members |
+| `/category` | — | Categories and their members |
 | `/history` | — | Revisions of this page |
 | `/help` | `?` | Every available mode |
 | `/about` | — | Version, source and credits |
 
 Typing a namespace name and a colon, such as `Template:` or `Special:` (or a local
 name or alias the wiki accepts), turns it into a chip and searches only that
-namespace, like `/ns`.
+namespace, like `/ns`; `{{` does the same for templates. The `#` shortcut enters
+`/section`, and `/lang` remains available by typing its trigger.
 
 ## Trying it without installing
 
 Open any wiki page (MediaWiki 1.43 or later, not Citizen), paste the
-`mw.loader.load( … )` line from the CDN workflow's notice into the browser console
-and press Enter: Keystroke loads from jsDelivr and runs until the page is reloaded. It
-does not start where the gadget is already on, nor on wikis whose Content
+`mw.loader.load( … )` line from a release's notes into the browser console and
+press Enter: Keystroke loads from jsDelivr and runs until the page is reloaded.
+It does not start where the gadget is already on, nor on wikis whose Content
 Security Policy blocks `cdn.jsdelivr.net`.
 
 ## Installing on a wiki
 
-See [docs/deploy.md](docs/deploy.md). A wiki can also load Keystroke from jsDelivr with
-one line instead of installing the gadget: see
-[Loading from jsDelivr](docs/deploy.md#loading-from-jsdelivr). Site settings live in
-`MediaWiki:Gadget-TACP-config.json`:
+See [docs/deploy.md](docs/deploy.md). A wiki can also load Keystroke from jsDelivr
+with one line instead of installing the gadget: use the `dist` branch for stable
+releases, `dist-rc` for pre-releases, or a pinned commit SHA (see
+[Loading from jsDelivr](docs/deploy.md#loading-from-jsdelivr)). More information
+is available on the
+[Miraheze Developers Wiki](https://dev.miraheze.org/wiki/The_Amazing_Command_Palette)
+and [Vietnamese Wikipedia](https://vi.wikipedia.org/wiki/Th%C3%A0nh_vi%C3%AAn:Song_Ng%C6%B0/TACP).
+Site settings live in `MediaWiki:Gadget-TACP-config.json`:
 
 | Key | Default | Meaning |
 |---|---|---|

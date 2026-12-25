@@ -7,7 +7,7 @@ const ALIASES = { '#': 'tacp-section', '@': 'tacp-user', '>': 'tacp-action' };
 
 /**
  * Detect a mode trigger typed at the start of the input, e.g. "/user al".
- * The trigger only counts once followed by a space; an alias ("#", "@")
+ * The trigger only counts once followed by a space; an alias ("#", "@", ">")
  * counts at once. A namespace name and colon ("Template:") scopes the search
  * to that namespace, through /ns, and so does "{{" for templates.
  *

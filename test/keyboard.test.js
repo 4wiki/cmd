@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { primeKeyboard, releaseKeyboard } from '../src/loader/keyboard.js';
 
 afterEach( () => {
@@ -35,5 +35,15 @@ describe( 'iOS keyboard seed', () => {
 		releaseKeyboard();
 		expect( document.querySelector( '.tacp-keyboard-seed' ) ).toBeNull();
 		expect( document.activeElement ).toBe( input );
+	} );
+
+	it( 'blurs and removes the seed, and is safe to call again', () => {
+		primeKeyboard();
+		const seed = document.querySelector( '.tacp-keyboard-seed' );
+		const blurSpy = vi.spyOn( seed, 'blur' );
+		releaseKeyboard();
+		expect( blurSpy ).toHaveBeenCalledTimes( 1 );
+		expect( document.querySelector( '.tacp-keyboard-seed' ) ).toBeNull();
+		expect( () => releaseKeyboard() ).not.toThrow();
 	} );
 } );

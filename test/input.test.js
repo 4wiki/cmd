@@ -23,6 +23,7 @@ describe( 'parseTrigger', () => {
 		expect( parseTrigger( '#fish', withAliases ) ).toEqual( { mode: withAliases[ 2 ], rest: 'fish' } );
 		expect( parseTrigger( '@ali', withAliases ) ).toEqual( { mode: withAliases[ 0 ], rest: 'ali' } );
 		expect( parseTrigger( '>special', withAliases ) ).toEqual( { mode: withAliases[ 4 ], rest: 'special' } );
+		expect( parseTrigger( '>', withAliases ) ).toEqual( { mode: withAliases[ 4 ], rest: '' } );
 		expect( parseTrigger( '/category ', withAliases ) ).toEqual( { mode: withAliases[ 5 ], rest: '' } );
 		// No alias when the mode is unavailable on this page
 		expect( parseTrigger( '#x', modes ) ).toBe( null );

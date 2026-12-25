@@ -68,7 +68,7 @@
 	"tacp-mode-section": "Sections",
 	"tacp-mode-section-desc": "Jump to a section of this page. Shortcut: #",
 	"tacp-mode-lang": "Languages",
-	"tacp-mode-lang-desc": "Read this page in another language. Shortcut: @",
+	"tacp-mode-lang-desc": "Read this page in another language",
 	"tacp-mode-history": "Page history",
 	"tacp-mode-history-desc": "Recent revisions of this page",
 	"tacp-mode-help": "Help",

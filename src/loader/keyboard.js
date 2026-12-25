@@ -40,8 +40,9 @@ export function releaseKeyboard() {
 	if ( !seed ) {
 		return;
 	}
-	const el = seed;
+	seed.blur();
+	if ( seed.parentNode ) {
+		seed.parentNode.removeChild( seed );
+	}
 	seed = null;
-	el.blur();
-	el.remove();
 }

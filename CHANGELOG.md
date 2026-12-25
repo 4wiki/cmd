@@ -17,6 +17,29 @@ Removed, Fixed. Every pull request that changes `src/` adds a line here.
 - Searching a redirect in a different capitalisation (e.g. "passive block" for "Passive Block") now finds it, even when the search API returns no results for that casing.
 - Search results for redirects to a section (e.g. "Companion Hats" → `Companions#Companion Hats`) now open that section and show `↳ Section name` under the target page.
 
+## 1.0.0 — 2026-12-23
+
+First stable release of TACP (The Amazing Command Palette), with stable `apiVersion: 1` for third-party gadgets.
+
+### Changed
+- The `TACP` gadget is now enabled by default (`default` flag in both legacy and JSON definitions); users can turn it off in *Special:Preferences → Gadgets*, which disables `TACP-core` as well.
+- Stable releases (`vX.Y.Z`) publish to the `dist` branch on jsDelivr; release candidates (`vX.Y.Z-rc.N`) publish to `dist-rc`. The legacy `cdn` branch remains frozen so existing pinned links keep working.
+- Passes automated CI (`check`, `e2e` on MediaWiki `1.43.14` and `1.47.1`) and the manual 24-case skin/version matrix across `1.43.14`, `1.46.5`, and `1.47.1`.
+
+## 0.1.0-rc.15 — 2026-12-22
+
+### Added
+- `>` enters `/action` directly, matching common command palette shortcuts.
+- Pashto (`ps`) and Saraiki (`skr-arab`) translations and localisation updates from translatewiki.net.
+
+### Changed
+- `@` now enters `/user` instead of `/lang` (`/lang` stays available as `/lang `, and `#` stays `/section`). Updated shortcut hints in `en`, `qqq`, `vi`, and removed the stale `@` hint from `tacp-mode-lang-desc` in `es`, `mk`, and `ru`.
+- Release workflow now publishes stable releases to `dist` and pre-releases to `dist-rc` (seeding `dist-rc` from the first stable `dist` commit when absent), includes both rolling and pinned jsDelivr snippets in release notes, and keeps the legacy `cdn` branch frozen.
+
+### Fixed
+- Clicking a secondary action icon on a result row now calls `preventDefault()` so the parent link does not override the action's URL.
+- On iOS Safari, tapping the mobile button or a `searchTakeover` trigger before `TACP-core` has loaded now focuses a temporary visually-hidden input synchronously to bring up the software keyboard on the first tap.
+
 ## 0.1.0-rc.14 — 2026-12-20
 
 ### Added

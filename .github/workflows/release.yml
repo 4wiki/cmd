@@ -48,6 +48,71 @@ jobs:
             gh release create "$TAG" dist/* --title "TACP $TAG" --generate-notes "${flags[@]}"
           fi
 
+  # The CDN files of the release, committed to dist (stable) or dist-rc
+  # (pre-release) so jsDelivr can serve them from either a rolling channel or
+  # a commit that never changes (docs/deploy.md). Both snippets are added to the
+  # release notes. The legacy cdn branch is left untouched and undeleted.
+  cdn:
+    needs: assets
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Commit the CDN files to dist or dist-rc
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898088+github-actions[bot]@users.noreply.github.com'
+          if [[ "$TAG" == *-* ]]; then
+            target_branch=dist-rc
+          else
+            target_branch=dist
+          fi
+          tree="$RUNNER_TEMP/$target_branch"
+          if git ls-remote --exit-code --heads origin "$target_branch" > /dev/null; then
+            git fetch --depth 1 origin "$target_branch"
+            git worktree add --detach "$tree" FETCH_HEAD
+          else
+            git worktree add --detach "$tree"
+            git -C "$tree" checkout --orphan "$target_branch"
+          fi
+          git -C "$tree" rm -rfq --ignore-unmatch .
+          # The same bytes as the release assets
+          gh release download "$TAG" --pattern 'TACP-cdn*' --dir "$tree"
+          cp LICENSE THIRD_PARTY_NOTICES.md "$tree/"
+          printf '# TACP %s for jsDelivr\n\nBuilt files only: see https://github.com/%s/blob/main/docs/deploy.md\n' \
+            "$TAG" "$REPO" > "$tree/README.md"
+          git -C "$tree" add -A
+          git -C "$tree" diff --cached --quiet || git -C "$tree" commit -qm "TACP $TAG"
+          git -C "$tree" push origin "HEAD:refs/heads/$target_branch"
+          # First stable release seeds dist-rc at the same commit if it does not exist yet
+          if [ "$target_branch" = dist ] && ! git ls-remote --exit-code --heads origin dist-rc > /dev/null; then
+            git -C "$tree" push origin HEAD:refs/heads/dist-rc
+          fi
+          sha=$(git -C "$tree" rev-parse HEAD)
+          notes=$(gh release view "$TAG" --json body --jq .body)
+          if [[ "$notes" != *"$sha"* ]]; then
+            printf '%s\n\n### Load from jsDelivr\n\nRolling (`@%s`):\n\n```js\nwindow.tacpConfig = {};\nmw.loader.load( %s );\n```\n\nPinned commit (`@%s`):\n\n```js\nwindow.tacpConfig = {};\nmw.loader.load( %s );\n```\n' \
+              "$notes" \
+              "$target_branch" "'https://cdn.jsdelivr.net/gh/$REPO@$target_branch/TACP-cdn.js'" \
+              "$sha" "'https://cdn.jsdelivr.net/gh/$REPO@$sha/TACP-cdn.js'" > notes.md
+            gh release edit "$TAG" --notes-file notes.md
+          fi
+          echo "::notice::jsDelivr ($target_branch): https://cdn.jsdelivr.net/gh/$REPO@$target_branch/TACP-cdn.js"
+          echo "::notice::jsDelivr (pinned): https://cdn.jsdelivr.net/gh/$REPO@$sha/TACP-cdn.js"
+          # Wikis loading @$target_branch get the release now instead of within
+          # jsDelivr's 12-hour branch cache. The core files first, so a new loader
+          # never meets an old core. A failed purge only delays them. (A freshly
+          # seeded dist-rc has no prior cache to purge.)
+          for f in TACP-cdn-core.js TACP-cdn-core.css TACP-cdn-core.rtl.css TACP-cdn.js; do
+            curl -fsS -o /dev/null "https://purge.jsdelivr.net/gh/$REPO@$target_branch/$f" ||
+              echo "::warning::jsDelivr purge failed for $f"
+          done
+
   # After the assets are attached, so Litmus never fetches a release without
   # SHA256SUMS and deploy.json. Creates dry-run gadget-deploy jobs only; a
   # person still approves the real write on the Litmus dashboard.

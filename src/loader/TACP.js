@@ -2,8 +2,8 @@ import rawConfig from './TACP-config.json';
 import { normalizeConfig } from '../shared/config.js';
 import { loadMessages } from '../shared/messages.js';
 import { shortcutFor, takeoverTarget, SKIN_SEARCH_BUTTON } from './shortcuts.js';
-import { cdxIconSearch } from '@wikimedia/codex-icons';
 import { primeKeyboard, releaseKeyboard } from './keyboard.js';
+import { cdxIconSearch } from '@wikimedia/codex-icons';
 import './TACP.less';
 
 // The core calls this once its own input has focus
@@ -82,6 +82,7 @@ function loadCore() {
 			( err ) => {
 				// Allow a retry on the next trigger
 				loading = null;
+				releaseKeyboard();
 				mw.notify( mw.msg( 'tacp-loader-error' ), { type: 'error' } );
 				throw err;
 			}
@@ -103,6 +104,7 @@ function bufferKey( e ) {
 	}
 	if ( e.key === 'Escape' ) {
 		cancelled = true;
+		releaseKeyboard();
 		takeTyped();
 		releaseKeyboard();
 	} else if ( e.key === 'Enter' ) {
@@ -160,6 +162,7 @@ export function open( prefill ) {
 		}
 		return c.open( text || prefill, how || undefined );
 	}, ( err ) => {
+		releaseKeyboard();
 		takeTyped();
 		releaseKeyboard();
 		throw err;
@@ -188,6 +191,7 @@ function toggle() {
 	if ( !core && typed !== null ) {
 		// Pressed again while the core loads: cancel, as it would close
 		cancelled = true;
+		releaseKeyboard();
 		takeTyped();
 		releaseKeyboard();
 	} else if ( core && core.isOpen() ) {
@@ -232,8 +236,10 @@ if ( enabled ) {
 			button.setAttribute( 'aria-keyshortcuts', 'Control+K Meta+K' + ( config.slashShortcut ? ' /' : '' ) );
 			button.innerHTML = BUTTON_SVG;
 			button.addEventListener( 'click', () => {
-				// Must run synchronously in the tap for iOS to show the keyboard
-				primeKeyboard();
+				if ( !core ) {
+					// Must run synchronously in the tap for iOS to show the keyboard
+					primeKeyboard();
+				}
 				open().catch( noop );
 			} );
 			document.body.appendChild( button );
@@ -276,6 +282,9 @@ if ( enabled ) {
 			}
 			const value = typeof el.value === 'string' ? el.value.trim() : '';
 			el.blur();
+			if ( !core && e.type === 'click' ) {
+				primeKeyboard();
+			}
 			open( value || undefined ).catch( () => {
 				takeoverBroken = true;
 				el.focus();

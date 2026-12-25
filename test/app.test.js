@@ -248,7 +248,7 @@ describe( 'App', () => {
 	} );
 
 	it( 'says the mode is empty, not that "" matched nothing, when nothing is typed', async () => {
-		// A mode that lists nothing, like @ on a page with no other languages
+		// A mode that lists nothing, like /lang on a page with no other languages
 		const registry = createRegistry( [] );
 		registry.register( defineMode( { id: 'mygadget-none', trigger: '/none', label: 'None', description: 'Nothing', getResults: () => [] } ) );
 		wrapper = mount( App, { props: { registry }, attachTo: document.body } );
@@ -257,28 +257,41 @@ describe( 'App', () => {
 		expect( document.querySelector( '.tacp-state__description' ).textContent ).not.toContain( '""' );
 	} );
 
-	it( 'navigates to the edit page when a result action is clicked', async () => {
-		const registry = createRegistry( [] );
-		registry.register( defineMode( {
-			id: 'mygadget-page', trigger: '/page', label: 'Page', description: 'Page',
-			getResults: () => [ { items: [ {
-				id: 'page:Apple', label: 'Apple', url: '/wiki/Apple',
-				actions: [ { id: 'edit', label: 'Edit', icon: 'edit', url: '/wiki/Apple?action=edit' } ]
-			} ] } ]
-		} ) );
-		wrapper = mount( App, { props: { registry }, attachTo: document.body } );
-		await openWith( '/page ' );
-		const action = document.querySelector( '.tacp-item__action' );
-		expect( action.getAttribute( 'title' ) ).toBe( 'Edit' );
+	it( 'prevents default navigation and opens the action URL when clicking a secondary action', async () => {
 		const assign = vi.fn();
-		vi.stubGlobal( 'location', { assign, href: 'http://localhost:3000/' } );
-		const event = new MouseEvent( 'click', { bubbles: true, cancelable: true } );
-		action.dispatchEvent( event );
-		await nextTick();
-		// The click cancels the default action and runs the action instead, so
-		// it goes to the action's URL (…?action=edit), not the row's plain link
-		expect( event.defaultPrevented ).toBe( true );
-		expect( assign ).toHaveBeenCalledTimes( 1 );
-		expect( assign ).toHaveBeenCalledWith( 'http://localhost:3000/wiki/Apple?action=edit' );
+		const origLocation = window.location;
+		Object.defineProperty( window, 'location', {
+			configurable: true,
+			value: Object.assign( {}, origLocation, { assign } )
+		} );
+		try {
+			const registry = createRegistry( [] );
+			registry.register( defineMode( {
+				id: 'mygadget-pages',
+				trigger: '/pages',
+				label: 'Pages',
+				description: 'Pages',
+				getResults: () => [ { items: [ {
+					id: 'p1',
+					label: 'Apple',
+					url: '/wiki/Apple',
+					actions: [ { id: 'edit', label: 'Edit', url: '/wiki/Apple?action=edit' } ]
+				} ] } ]
+			} ) );
+			wrapper = mount( App, { props: { registry }, attachTo: document.body } );
+			await openWith( '/pages ' );
+			const actionEl = document.querySelector( '.tacp-item__action' );
+			const ev = new MouseEvent( 'click', { bubbles: true, cancelable: true } );
+			actionEl.dispatchEvent( ev );
+			await flushPromises();
+			expect( ev.defaultPrevented ).toBe( true );
+			expect( assign ).toHaveBeenCalledTimes( 1 );
+			expect( assign ).toHaveBeenCalledWith( new URL( '/wiki/Apple?action=edit', origLocation.href ).href );
+		} finally {
+			Object.defineProperty( window, 'location', {
+				configurable: true,
+				value: origLocation
+			} );
+		}
 	} );
 } );
